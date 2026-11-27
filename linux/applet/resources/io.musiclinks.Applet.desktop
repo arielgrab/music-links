@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Music Links
+Comment=Converte links de música entre Apple Music, Spotify, YouTube e YouTube Music
+Type=Application
+Icon=io.musiclinks.Applet
+Exec=cosmic-applet-musiclinks
+Terminal=false
+StartupNotify=true
+Categories=COSMIC
+Keywords=COSMIC;música;spotify;apple music;youtube;
+NoDisplay=true
+X-CosmicApplet=true
+X-CosmicHoverPopup=Auto

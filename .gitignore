@@ -1,0 +1,10 @@
+.DS_Store
+.claude/
+
+# macOS
+macos/.build/
+macos/build.noindex/
+
+# Linux
+linux/target/
+linux/dist/

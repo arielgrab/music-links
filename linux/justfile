@@ -1,0 +1,34 @@
+name := 'cosmic-applet-musiclinks'
+appid := 'io.musiclinks.Applet'
+
+rootdir := ''
+prefix := '/usr'
+base-dir := absolute_path(clean(rootdir / prefix))
+cargo-target-dir := env('CARGO_TARGET_DIR', 'target')
+
+bin-dst := base-dir / 'bin' / name
+cli-dst := base-dir / 'bin' / 'musiclinks'
+desktop-dst := base-dir / 'share' / 'applications' / appid + '.desktop'
+icons-dst := base-dir / 'share' / 'icons' / 'hicolor'
+
+default: build-release
+
+build-release *args:
+    cargo build --release {{args}}
+
+test:
+    cargo test -p musiclinks-core
+
+# Roda o applet direto, fora do painel, para testar
+run *args:
+    env RUST_BACKTRACE=full cargo run --release -p {{name}} {{args}}
+
+install:
+    install -Dm0755 {{ cargo-target-dir / 'release' / name }} {{bin-dst}}
+    install -Dm0755 {{ cargo-target-dir / 'release' / 'musiclinks' }} {{cli-dst}}
+    install -Dm0644 applet/resources/{{appid}}.desktop {{desktop-dst}}
+    install -Dm0644 applet/resources/icons/hicolor/256x256/apps/{{appid}}.png {{icons-dst}}/256x256/apps/{{appid}}.png
+    install -Dm0644 applet/resources/icons/hicolor/symbolic/apps/{{appid}}-symbolic.svg {{icons-dst}}/symbolic/apps/{{appid}}-symbolic.svg
+
+uninstall:
+    rm -f {{bin-dst}} {{cli-dst}} {{desktop-dst}} {{icons-dst}}/256x256/apps/{{appid}}.png {{icons-dst}}/symbolic/apps/{{appid}}-symbolic.svg
