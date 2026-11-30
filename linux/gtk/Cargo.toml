@@ -1,6 +1,6 @@
 [package]
 name = "music-links-gtk"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 description = "App GTK4 que converte links de música entre Apple Music, Spotify, YouTube e YouTube Music"
 

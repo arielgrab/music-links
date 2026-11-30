@@ -25,16 +25,27 @@ run *args:
 run-applet *args:
     env RUST_BACKTRACE=full cargo run --release -p cosmic-applet-musiclinks {{args}}
 
-install:
+# Instala tudo: app GTK, applet do COSMIC e comando de terminal.
+install: install-app install-applet install-cli
+
+install-app:
     install -Dm0755 {{ cargo-target-dir / 'release' / 'music-links' }} {{bin-dir}}/music-links
-    install -Dm0755 {{ cargo-target-dir / 'release' / 'cosmic-applet-musiclinks' }} {{bin-dir}}/cosmic-applet-musiclinks
-    install -Dm0755 {{ cargo-target-dir / 'release' / 'musiclinks' }} {{bin-dir}}/musiclinks
     install -Dm0644 resources/io.musiclinks.MusicLinks.desktop {{apps-dir}}/io.musiclinks.MusicLinks.desktop
+    install -Dm0644 resources/icons/hicolor/256x256/apps/{{icon}}.png {{icons-dir}}/256x256/apps/io.musiclinks.MusicLinks.png
+    install -Dm0644 resources/icons/hicolor/symbolic/apps/{{icon}}-symbolic.svg {{icons-dir}}/symbolic/apps/io.musiclinks.MusicLinks-symbolic.svg
+
+# O applet usa o mesmo desenho do ícone com nome próprio, como no pacote .deb.
+install-applet:
+    install -Dm0755 {{ cargo-target-dir / 'release' / 'cosmic-applet-musiclinks' }} {{bin-dir}}/cosmic-applet-musiclinks
     install -Dm0644 resources/io.musiclinks.Applet.desktop {{apps-dir}}/io.musiclinks.Applet.desktop
-    install -Dm0644 resources/icons/hicolor/256x256/apps/{{icon}}.png {{icons-dir}}/256x256/apps/{{icon}}.png
-    install -Dm0644 resources/icons/hicolor/symbolic/apps/{{icon}}-symbolic.svg {{icons-dir}}/symbolic/apps/{{icon}}-symbolic.svg
+    install -Dm0644 resources/icons/hicolor/256x256/apps/{{icon}}.png {{icons-dir}}/256x256/apps/io.musiclinks.Applet.png
+    install -Dm0644 resources/icons/hicolor/symbolic/apps/{{icon}}-symbolic.svg {{icons-dir}}/symbolic/apps/io.musiclinks.Applet-symbolic.svg
+
+install-cli:
+    install -Dm0755 {{ cargo-target-dir / 'release' / 'musiclinks' }} {{bin-dir}}/musiclinks
 
 uninstall:
     rm -f {{bin-dir}}/music-links {{bin-dir}}/cosmic-applet-musiclinks {{bin-dir}}/musiclinks
     rm -f {{apps-dir}}/io.musiclinks.MusicLinks.desktop {{apps-dir}}/io.musiclinks.Applet.desktop
-    rm -f {{icons-dir}}/256x256/apps/{{icon}}.png {{icons-dir}}/symbolic/apps/{{icon}}-symbolic.svg
+    rm -f {{icons-dir}}/256x256/apps/io.musiclinks.MusicLinks.png {{icons-dir}}/symbolic/apps/io.musiclinks.MusicLinks-symbolic.svg
+    rm -f {{icons-dir}}/256x256/apps/io.musiclinks.Applet.png {{icons-dir}}/symbolic/apps/io.musiclinks.Applet-symbolic.svg

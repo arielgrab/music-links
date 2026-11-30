@@ -8,7 +8,7 @@ use crate::marquee::marquee;
 use musiclinks_core::credentials::{self, SpotifyCredentials};
 use musiclinks_core::{settings, Resolution, Service};
 
-const PANEL_ICON: &str = "io.musiclinks.MusicLinks-symbolic";
+const PANEL_ICON: &str = "io.musiclinks.Applet-symbolic";
 const COPIED_FEEDBACK: Duration = Duration::from_secs(3);
 
 #[derive(Default, PartialEq)]

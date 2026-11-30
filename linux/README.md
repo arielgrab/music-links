@@ -2,12 +2,15 @@
 
 Recebe um link de música ou álbum do **Apple Music**, **Spotify**, **YouTube** ou **YouTube Music** e mostra o link correspondente nos outros serviços.
 
-Há duas formas de usar, e o pacote instala as duas:
+Há três programas, cada um no seu pacote:
 
-| | Onde funciona | Como abre |
+| Pacote | O que é | Onde funciona |
 |---|---|---|
-| **App Music Links** (GTK4) | Qualquer desktop: GNOME, KDE, COSMIC, Hyprland, XFCE… | Menu de aplicativos, atalho de teclado ou ícone na bandeja |
-| **Applet do COSMIC** | Desktop COSMIC (Pop!_OS 24.04, Fedora COSMIC…) | Ícone no painel do COSMIC |
+| `music-links` | **App Music Links** (GTK4), com janela e ícone na bandeja | Qualquer desktop: GNOME, KDE, COSMIC, Hyprland, XFCE… |
+| `music-links-cosmic-applet` | **Applet** no painel do COSMIC | Só no desktop COSMIC (Pop!_OS 24.04, Fedora COSMIC…) |
+| `music-links-cli` | Comando de terminal `musiclinks` | Qualquer Linux |
+
+Instale só o que for usar. No COSMIC dá para ter o app e o applet juntos.
 
 O código tem três partes:
 
@@ -17,18 +20,20 @@ O código tem três partes:
 
 ## Instalar (Ubuntu, Pop!_OS, Debian e derivados)
 
-1. Baixe o `music-links_<versão>_amd64.deb` na página de Releases.
-2. Instale pelo terminal, na pasta onde o arquivo foi salvo:
+1. Baixe na página de Releases o `.deb` de cada programa que quiser: `music-links_<versão>_amd64.deb`, `music-links-cosmic-applet_<versão>_amd64.deb` e/ou `music-links-cli_<versão>_amd64.deb`.
+2. Instale pelo terminal, na pasta onde os arquivos foram salvos. Por exemplo, o app:
 
    ```bash
-   sudo apt install ./music-links_0.3.0_amd64.deb
+   sudo apt install ./music-links_0.3.1_amd64.deb
    ```
 
    Também dá para dar dois cliques no arquivo e instalar pela loja de apps do sistema.
 
-O pacote é para PCs x86_64 (Intel/AMD) e precisa de uma base igual ou mais nova que o Ubuntu 24.04 (GTK 4.14 e libadwaita 1.5). Em outras distros (Fedora, Arch…), compile pelo código: veja [Compilar e instalar](#compilar-e-instalar).
+Os pacotes são para PCs x86_64 (Intel/AMD) e precisam de uma base igual ou mais nova que o Ubuntu 24.04 (GTK 4.14 e libadwaita 1.5). Em outras distros (Fedora, Arch…), compile pelo código: veja [Compilar e instalar](#compilar-e-instalar).
 
-Para desinstalar: `sudo apt remove music-links`.
+Para desinstalar: `sudo apt remove music-links` (ou `music-links-cosmic-applet` / `music-links-cli`).
+
+Até a versão 0.3.0 era um pacote só, `music-links`, com os três programas. Ao atualizar, instale também os pacotes do applet e do terminal se usava esses programas. O `apt` troca os arquivos de pacote sem conflito.
 
 ## Usar o app (qualquer desktop)
 
@@ -68,7 +73,7 @@ Sem credencial, links do Spotify colados como entrada funcionam normalmente, mas
 
 ## Pelo terminal
 
-O pacote também instala o comando `musiclinks`. O país da loja é opcional:
+O pacote `music-links-cli` instala o comando `musiclinks`. O país da loja é opcional:
 
 ```bash
 musiclinks "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT" BR
@@ -109,6 +114,8 @@ As variáveis `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`, se definidas, têm 
    ```bash
    sudo just install
    ```
+
+   O `just install` instala os três programas. Para instalar só um, use `sudo just install-app`, `sudo just install-applet` ou `sudo just install-cli`.
 
 Para remover: `sudo just uninstall`.
 

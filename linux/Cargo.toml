@@ -1,3 +1,10 @@
 [workspace]
 resolver = "3"
 members = ["core", "cosmic-applet", "gtk"]
+
+# Binários menores para os pacotes: sem símbolos de depuração e com otimização entre crates.
+# Deixa o build de release mais lento, o que só pesa no workflow de releases.
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

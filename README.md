@@ -20,7 +20,12 @@ Todas as versões fazem a mesma coisa:
 Baixe a versão mais recente na página de **Releases** do repositório:
 
 - **macOS:** `Music-Links-macOS-<versão>.zip`. Veja as instruções em [macos/README.md](macos/README.md#instalar-pelo-release).
-- **Linux (x86_64), Ubuntu 24.04 / Pop!_OS 24.04 ou mais novos e derivados:** `music-links_<versão>_amd64.deb`, que traz o app GTK e o applet do COSMIC. Em outras distros, compile pelo código. Veja as instruções em [linux/README.md](linux/README.md).
+- **Linux (x86_64), Ubuntu 24.04 / Pop!_OS 24.04 ou mais novos e derivados:** um `.deb` por programa, para instalar só o que for usar:
+  - `music-links_<versão>_amd64.deb`: o app GTK, para qualquer desktop.
+  - `music-links-cosmic-applet_<versão>_amd64.deb`: o applet do painel do COSMIC.
+  - `music-links-cli_<versão>_amd64.deb`: o comando de terminal.
+
+  Em outras distros, compile pelo código. Veja as instruções em [linux/README.md](linux/README.md).
 
 ## Spotify
 
@@ -32,14 +37,14 @@ A busca no Spotify exige credenciais da Web API, e o Spotify só libera a Web AP
 2. Crie e envie a tag:
 
    ```bash
-   git tag v0.3.0
+   git tag v0.3.1
    ```
 
    ```bash
-   git push origin v0.3.0
+   git push origin v0.3.1
    ```
 
-O workflow [`release.yml`](.github/workflows/release.yml) compila o app do Mac num runner macOS, gera o `.deb` num Ubuntu 24.04 e publica o Release com os dois arquivos e as notas geradas a partir dos commits.
+O workflow [`release.yml`](.github/workflows/release.yml) compila o app do Mac num runner macOS, gera os `.deb` num Ubuntu 24.04 e publica o Release com todos os arquivos e as notas geradas a partir dos commits.
 
 ## Observações
 
