@@ -13,10 +13,13 @@ async fn main() -> ExitCode {
             let year = result.info.year.as_ref().map(|y| format!(" ({y})")).unwrap_or_default();
             println!("{}: {} — {}{year}", result.info.kind.display_name(), result.info.title, result.info.artist);
             for item in result.links {
-                let suffix = if item.is_search_fallback { " (busca)" } else { "" };
-                println!("{}{suffix}: {}", item.service.display_name(), item.url());
-                for alternative in item.urls.iter().skip(1) {
-                    println!("    alternativa: {alternative}");
+                if item.is_search_fallback {
+                    println!("{} (busca): {}", item.service.display_name(), item.url());
+                    continue;
+                }
+                println!("{}: {} — {}", item.service.display_name(), item.option().label(), item.url());
+                for alternative in item.options.iter().skip(1) {
+                    println!("    alternativa: {} — {}", alternative.label(), alternative.url);
                 }
             }
             ExitCode::SUCCESS

@@ -6,7 +6,7 @@ App de barra de menus do macOS que recebe um link de música ou álbum do **Appl
 
 1. Copie um link de música ou álbum.
 2. Clique no ícone ♫ na barra de menus. O app lê a área de transferência e converte sozinho. Também dá para colar o link no campo e apertar Enter.
-3. Cada serviço tem botões para copiar, trocar para **outra versão** (⟳) e abrir o link. O ⟳ alterna entre os outros resultados encontrados, como remaster, ao vivo ou outro álbum. Também há um botão para copiar todos de uma vez.
+3. Cada serviço mostra "título - artista" do resultado encontrado. Quando o texto não cabe, ele rola em loop. Passe o mouse sobre o texto para ver o link. Cada serviço tem botões para copiar, trocar para **outra versão** (⟳) e abrir o link. O ⟳ alterna entre os outros resultados encontrados, como remaster, ao vivo ou outro álbum. Também há um botão para copiar todos de uma vez.
 
 Quando o app não encontra a música num serviço, ele mostra um link de busca nesse serviço.
 

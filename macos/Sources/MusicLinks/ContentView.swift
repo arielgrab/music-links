@@ -60,7 +60,7 @@ final class ConverterModel: ObservableObject {
     func nextAlternative(for service: Service) {
         guard let i = resolution?.links.firstIndex(where: { $0.service == service }),
               let link = resolution?.links[i], link.hasAlternatives else { return }
-        resolution?.links[i].index = (link.index + 1) % link.urls.count
+        resolution?.links[i].index = (link.index + 1) % link.options.count
         if copied == service { copied = nil }
     }
 
@@ -146,10 +146,9 @@ struct ContentView: View {
                             .foregroundStyle(.secondary).italic()
                             .frame(maxWidth: .infinity, alignment: .leading)
                     } else {
-                        Text(link.url.absoluteString)
-                            .font(.caption.monospaced()).foregroundStyle(.secondary)
-                            .lineLimit(1).truncationMode(.middle)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        MarqueeText(text: link.option.label)
+                            .foregroundStyle(.secondary)
+                            .help(link.url.absoluteString)
                         Button {
                             model.copy(link.url.absoluteString)
                             model.markCopied(link.service)
@@ -166,7 +165,7 @@ struct ContentView: View {
                         .buttonStyle(.borderless)
                         .disabled(!link.hasAlternatives)
                         .help(link.hasAlternatives
-                              ? "Outra versão (\(link.index + 1) de \(link.urls.count))"
+                              ? "Outra versão (\(link.index + 1) de \(link.options.count))"
                               : "Sem outras versões encontradas")
                     }
                     Button {

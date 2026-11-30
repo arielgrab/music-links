@@ -64,26 +64,43 @@ impl MediaInfo {
 }
 
 #[derive(Debug, Clone)]
+pub struct LinkOption {
+    pub url: String,
+    pub title: String,
+    pub artist: String,
+}
+
+impl LinkOption {
+    pub fn label(&self) -> String {
+        format!("{} - {}", self.title, self.artist)
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct ServiceLink {
     pub service: Service,
     /// Resultados ordenados do mais provável para o menos; "outra versão" avança `index`.
-    pub urls: Vec<String>,
+    pub options: Vec<LinkOption>,
     pub index: usize,
     pub is_search_fallback: bool,
 }
 
 impl ServiceLink {
+    pub fn option(&self) -> &LinkOption {
+        &self.options[self.index]
+    }
+
     pub fn url(&self) -> &str {
-        &self.urls[self.index]
+        &self.option().url
     }
 
     pub fn has_alternatives(&self) -> bool {
-        self.urls.len() > 1
+        self.options.len() > 1
     }
 
     pub fn next_alternative(&mut self) {
         if self.has_alternatives() {
-            self.index = (self.index + 1) % self.urls.len();
+            self.index = (self.index + 1) % self.options.len();
         }
     }
 }

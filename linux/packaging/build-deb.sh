@@ -8,25 +8,27 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-appid=io.musiclinks.Applet
-version=${VERSION:-$(grep -m1 '^version' applet/Cargo.toml | cut -d'"' -f2)}
+icon=io.musiclinks.MusicLinks
+version=${VERSION:-$(grep -m1 '^version' gtk/Cargo.toml | cut -d'"' -f2)}
 arch=$(dpkg --print-architecture)
 target=${CARGO_TARGET_DIR:-target}
 
 cargo build --release
 
 stage=$(mktemp -d)/music-links
+install -Dm0755 "$target/release/music-links" "$stage/usr/bin/music-links"
 install -Dm0755 "$target/release/cosmic-applet-musiclinks" "$stage/usr/bin/cosmic-applet-musiclinks"
 install -Dm0755 "$target/release/musiclinks" "$stage/usr/bin/musiclinks"
-install -Dm0644 "applet/resources/$appid.desktop" "$stage/usr/share/applications/$appid.desktop"
-install -Dm0644 "applet/resources/icons/hicolor/256x256/apps/$appid.png" "$stage/usr/share/icons/hicolor/256x256/apps/$appid.png"
-install -Dm0644 "applet/resources/icons/hicolor/symbolic/apps/$appid-symbolic.svg" "$stage/usr/share/icons/hicolor/symbolic/apps/$appid-symbolic.svg"
+install -Dm0644 resources/io.musiclinks.MusicLinks.desktop "$stage/usr/share/applications/io.musiclinks.MusicLinks.desktop"
+install -Dm0644 resources/io.musiclinks.Applet.desktop "$stage/usr/share/applications/io.musiclinks.Applet.desktop"
+install -Dm0644 "resources/icons/hicolor/256x256/apps/$icon.png" "$stage/usr/share/icons/hicolor/256x256/apps/$icon.png"
+install -Dm0644 "resources/icons/hicolor/symbolic/apps/$icon-symbolic.svg" "$stage/usr/share/icons/hicolor/symbolic/apps/$icon-symbolic.svg"
 
 # dpkg-shlibdeps só roda dentro de algo com cara de pacote-fonte (debian/control).
 shlib=$(mktemp -d)
 mkdir -p "$shlib/debian"
 printf 'Source: music-links\n\nPackage: music-links\nArchitecture: any\n' > "$shlib/debian/control"
-depends=$(cd "$shlib" && dpkg-shlibdeps -O "$stage/usr/bin/cosmic-applet-musiclinks" "$stage/usr/bin/musiclinks" | sed 's/^shlibs:Depends=//')
+depends=$(cd "$shlib" && dpkg-shlibdeps -O "$stage/usr/bin/music-links" "$stage/usr/bin/cosmic-applet-musiclinks" "$stage/usr/bin/musiclinks" | sed 's/^shlibs:Depends=//')
 
 mkdir -p "$stage/DEBIAN"
 cat > "$stage/DEBIAN/control" <<EOF
@@ -38,9 +40,12 @@ Depends: $depends
 Recommends: gnome-keyring | kwalletmanager
 Section: utils
 Priority: optional
-Description: Applet do painel COSMIC que converte links de música
+Description: Converte links de música entre Apple Music, Spotify e YouTube
  Recebe um link de música ou álbum do Apple Music, Spotify, YouTube ou
  YouTube Music e mostra o link correspondente nos outros serviços.
+ .
+ Inclui o app Music Links (GTK4, com ícone na bandeja), o applet do
+ painel do COSMIC e o comando de terminal musiclinks.
 EOF
 
 mkdir -p dist

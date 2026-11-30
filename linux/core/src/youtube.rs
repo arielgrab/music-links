@@ -65,15 +65,13 @@ pub async fn playlist_metadata(id: &str, country: &str) -> Result<MediaInfo, Res
     Err(ResolveError::MetadataUnavailable)
 }
 
-pub async fn find(info: &MediaInfo, country: &str) -> HttpResult<Vec<YouTubeLinks>> {
+/// Candidatos ordenados: `url` é o link do YouTube Music e `extra_url` o do YouTube.
+pub async fn find(info: &MediaInfo, country: &str) -> HttpResult<Vec<Candidate>> {
     let candidates: Vec<Candidate> = match info.kind {
         MediaKind::Song => search_songs(&info.search_query(), country).await?.into_iter().map(|(_, c)| c).collect(),
         MediaKind::Album => search_albums(&info.search_query(), country).await?,
     };
-    Ok(matcher::ranked(&candidates, info)
-        .into_iter()
-        .filter_map(|c| Some(YouTubeLinks { youtube: c.extra_url.clone()?, youtube_music: c.url.clone() }))
-        .collect())
+    Ok(matcher::ranked(&candidates, info).into_iter().filter(|c| c.extra_url.is_some()).cloned().collect())
 }
 
 async fn search_songs(query: &str, country: &str) -> HttpResult<Vec<(MediaInfo, Candidate)>> {

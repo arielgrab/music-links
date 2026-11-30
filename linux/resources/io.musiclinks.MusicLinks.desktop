@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Music Links
+Comment=Converte links de música entre Apple Music, Spotify, YouTube e YouTube Music
+Type=Application
+Icon=io.musiclinks.MusicLinks
+Exec=music-links
+Terminal=false
+StartupNotify=true
+Categories=AudioVideo;Audio;Utility;
+Keywords=música;spotify;apple music;youtube;link;

@@ -2,7 +2,7 @@
 Name=Music Links
 Comment=Converte links de música entre Apple Music, Spotify, YouTube e YouTube Music
 Type=Application
-Icon=io.musiclinks.Applet
+Icon=io.musiclinks.MusicLinks
 Exec=cosmic-applet-musiclinks
 Terminal=false
 StartupNotify=true

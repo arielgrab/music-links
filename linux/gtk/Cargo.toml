@@ -1,0 +1,18 @@
+[package]
+name = "music-links-gtk"
+version = "0.3.0"
+edition = "2024"
+description = "App GTK4 que converte links de música entre Apple Music, Spotify, YouTube e YouTube Music"
+
+[[bin]]
+name = "music-links"
+path = "src/main.rs"
+
+[dependencies]
+musiclinks-core = { path = "../core" }
+async-channel = "2"
+# GTK 4.14 e libadwaita 1.5 são as versões do Ubuntu 24.04 / Pop!_OS 24.04.
+gtk = { package = "gtk4", version = "0.11", features = ["v4_14"] }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_5"] }
+ksni = "0.3"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "net"] }

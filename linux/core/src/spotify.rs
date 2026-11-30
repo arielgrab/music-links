@@ -34,7 +34,7 @@ pub async fn metadata(kind: MediaKind, id: &str) -> Result<MediaInfo, ResolveErr
     }
 }
 
-pub async fn find(info: &MediaInfo, credentials: &SpotifyCredentials, country: &str) -> HttpResult<Vec<String>> {
+pub async fn find(info: &MediaInfo, credentials: &SpotifyCredentials, country: &str) -> HttpResult<Vec<Candidate>> {
     let token = access_token(credentials).await?;
     let kind = if info.kind == MediaKind::Song { "track" } else { "album" };
     let query = info.search_query();
@@ -61,7 +61,7 @@ pub async fn find(info: &MediaInfo, credentials: &SpotifyCredentials, country: &
             })
         })
         .collect();
-    Ok(matcher::ranked(&candidates, info).into_iter().map(|c| c.url.clone()).collect())
+    Ok(matcher::ranked(&candidates, info).into_iter().cloned().collect())
 }
 
 pub fn url(kind: MediaKind, id: &str) -> String {

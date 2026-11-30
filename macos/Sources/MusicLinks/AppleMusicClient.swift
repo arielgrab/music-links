@@ -19,7 +19,7 @@ struct AppleMusicClient {
         }
     }
 
-    func find(_ info: MediaInfo) async throws -> [URL] {
+    func find(_ info: MediaInfo) async throws -> [Candidate] {
         let entity = info.kind == .song ? "song" : "album"
         let url = HTTP.url("https://itunes.apple.com/search", [
             "term": info.searchQuery, "entity": entity, "country": country, "limit": "15",
@@ -34,7 +34,7 @@ struct AppleMusicClient {
             let year = Matcher.year(from: item["releaseDate"] as? String)
             return Candidate(title: title, artist: artist, url: withoutTracking(url), album: album, year: year)
         }
-        return Matcher.ranked(candidates, for: info).map(\.url)
+        return Matcher.ranked(candidates, for: info)
     }
 
     static func url(kind: MediaKind, id: String, country: String) -> URL {

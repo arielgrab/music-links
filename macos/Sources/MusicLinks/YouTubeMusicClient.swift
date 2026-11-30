@@ -53,15 +53,14 @@ struct YouTubeMusicClient {
         throw ResolveError.metadataUnavailable
     }
 
-    func find(_ info: MediaInfo) async throws -> [YouTubeLinks] {
+    /// Candidatos ordenados: `url` é o link do YouTube Music e `extraURL` o do YouTube.
+    func find(_ info: MediaInfo) async throws -> [Candidate] {
         let candidates: [Candidate]
         switch info.kind {
         case .song: candidates = try await searchSongs(info.searchQuery).map(\.candidate)
         case .album: candidates = try await searchAlbums(info.searchQuery)
         }
-        return Matcher.ranked(candidates, for: info).compactMap { candidate in
-            candidate.extraURL.map { YouTubeLinks(youtube: $0, youtubeMusic: candidate.url) }
-        }
+        return Matcher.ranked(candidates, for: info).filter { $0.extraURL != nil }
     }
 
     private struct SongResult {

@@ -23,7 +23,7 @@ pub async fn metadata(kind: MediaKind, id: &str, country: &str) -> Result<MediaI
     }
 }
 
-pub async fn find(info: &MediaInfo, country: &str) -> HttpResult<Vec<String>> {
+pub async fn find(info: &MediaInfo, country: &str) -> HttpResult<Vec<Candidate>> {
     let (entity, title_key, url_key) = match info.kind {
         MediaKind::Song => ("song", "trackName", "trackViewUrl"),
         MediaKind::Album => ("album", "collectionName", "collectionViewUrl"),
@@ -49,7 +49,7 @@ pub async fn find(info: &MediaInfo, country: &str) -> HttpResult<Vec<String>> {
             })
         })
         .collect();
-    Ok(matcher::ranked(&candidates, info).into_iter().map(|c| c.url.clone()).collect())
+    Ok(matcher::ranked(&candidates, info).into_iter().cloned().collect())
 }
 
 pub fn url(kind: MediaKind, id: &str, country: &str) -> String {

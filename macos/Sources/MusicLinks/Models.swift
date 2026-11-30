@@ -41,15 +41,24 @@ struct MediaInfo {
     var searchQuery: String { "\(Matcher.primaryArtist(artist)) \(Matcher.baseTitle(title))" }
 }
 
+struct LinkOption {
+    let url: URL
+    let title: String
+    let artist: String
+
+    var label: String { "\(title) - \(artist)" }
+}
+
 struct ServiceLink: Identifiable {
     let service: Service
     /// Resultados ordenados do mais provável para o menos; o botão de outra versão avança `index`.
-    let urls: [URL]
+    let options: [LinkOption]
     var index = 0
     let isSearchFallback: Bool
 
-    var url: URL { urls[index] }
-    var hasAlternatives: Bool { urls.count > 1 }
+    var option: LinkOption { options[index] }
+    var url: URL { option.url }
+    var hasAlternatives: Bool { options.count > 1 }
     var id: Service { service }
 }
 

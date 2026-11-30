@@ -1,6 +1,6 @@
 [package]
 name = "cosmic-applet-musiclinks"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Applet do painel COSMIC que converte links de música entre Apple Music, Spotify, YouTube e YouTube Music"
 

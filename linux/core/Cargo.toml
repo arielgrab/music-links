@@ -1,6 +1,6 @@
 [package]
 name = "musiclinks-core"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "Converte links de música/álbum entre Apple Music, Spotify, YouTube e YouTube Music"
 

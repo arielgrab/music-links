@@ -60,7 +60,7 @@ struct SpotifyClient {
         }
     }
 
-    func find(_ info: MediaInfo, credentials: SpotifyCredentials) async throws -> [URL] {
+    func find(_ info: MediaInfo, credentials: SpotifyCredentials) async throws -> [Candidate] {
         let token = try await accessToken(credentials)
         let type = info.kind == .song ? "track" : "album"
         var request = URLRequest(url: HTTP.url("https://api.spotify.com/v1/search", [
@@ -80,7 +80,7 @@ struct SpotifyClient {
             let year = Matcher.year(from: albumObject?["release_date"] as? String)
             return Candidate(title: title, artist: artist, url: url, album: album, year: year)
         }
-        return Matcher.ranked(candidates, for: info).map(\.url)
+        return Matcher.ranked(candidates, for: info)
     }
 
     static func url(kind: MediaKind, id: String) -> URL {

@@ -42,8 +42,14 @@ enum Entry {
                 let year = result.info.year.map { " (\($0))" } ?? ""
                 print("\(result.info.kind.displayName): \(result.info.title) — \(result.info.artist)\(year)")
                 for item in result.links {
-                    print("\(item.service.displayName)\(item.isSearchFallback ? " (busca)" : ""): \(item.url.absoluteString)")
-                    for alternative in item.urls.dropFirst() { print("    alternativa: \(alternative.absoluteString)") }
+                    if item.isSearchFallback {
+                        print("\(item.service.displayName) (busca): \(item.url.absoluteString)")
+                        continue
+                    }
+                    print("\(item.service.displayName): \(item.option.label) — \(item.url.absoluteString)")
+                    for alternative in item.options.dropFirst() {
+                        print("    alternativa: \(alternative.label) — \(alternative.url.absoluteString)")
+                    }
                 }
             } catch {
                 print("Erro: \(error.localizedDescription)")

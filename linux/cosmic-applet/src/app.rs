@@ -4,10 +4,11 @@ use cosmic::prelude::*;
 use cosmic::widget::{self, icon};
 use std::time::Duration;
 
+use crate::marquee::marquee;
 use musiclinks_core::credentials::{self, SpotifyCredentials};
 use musiclinks_core::{settings, Resolution, Service};
 
-const PANEL_ICON: &str = "io.musiclinks.Applet-symbolic";
+const PANEL_ICON: &str = "io.musiclinks.MusicLinks-symbolic";
 const COPIED_FEEDBACK: Duration = Duration::from_secs(3);
 
 #[derive(Default, PartialEq)]
@@ -300,12 +301,16 @@ impl AppModel {
                 let next = widget::button::icon(icon::from_name("view-refresh-symbolic"))
                     .on_press_maybe(link.has_alternatives().then_some(Message::NextAlternative(link.service)))
                     .tooltip(if link.has_alternatives() {
-                        format!("Outra versão ({} de {})", link.index + 1, link.urls.len())
+                        format!("Outra versão ({} de {})", link.index + 1, link.options.len())
                     } else {
                         "Sem outras versões encontradas".to_string()
                     });
                 row = row
-                    .push(widget::text::caption(shorten(link.url(), 34)).width(Length::Fill))
+                    .push(widget::tooltip(
+                        marquee(link.option().label()).size(13.0),
+                        widget::text::caption(link.url().to_string()),
+                        widget::tooltip::Position::Top,
+                    ))
                     .push(
                         widget::button::icon(icon::from_name(copy_icon))
                             .on_press(Message::Copy(link.service, link.url().to_string())),
@@ -384,13 +389,4 @@ where
             Err(_) => Message::SettingsSaved(Err("falha ao acessar o chaveiro".into())),
         }
     })
-}
-
-fn shorten(url: &str, max: usize) -> String {
-    let trimmed = url.trim_start_matches("https://");
-    if trimmed.chars().count() <= max {
-        return trimmed.to_string();
-    }
-    let head: String = trimmed.chars().take(max - 1).collect();
-    format!("{head}…")
 }

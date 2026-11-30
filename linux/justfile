@@ -1,15 +1,13 @@
-name := 'cosmic-applet-musiclinks'
-appid := 'io.musiclinks.Applet'
+icon := 'io.musiclinks.MusicLinks'
 
 rootdir := ''
 prefix := '/usr'
 base-dir := absolute_path(clean(rootdir / prefix))
 cargo-target-dir := env('CARGO_TARGET_DIR', 'target')
 
-bin-dst := base-dir / 'bin' / name
-cli-dst := base-dir / 'bin' / 'musiclinks'
-desktop-dst := base-dir / 'share' / 'applications' / appid + '.desktop'
-icons-dst := base-dir / 'share' / 'icons' / 'hicolor'
+bin-dir := base-dir / 'bin'
+apps-dir := base-dir / 'share' / 'applications'
+icons-dir := base-dir / 'share' / 'icons' / 'hicolor'
 
 default: build-release
 
@@ -19,16 +17,24 @@ build-release *args:
 test:
     cargo test -p musiclinks-core
 
-# Roda o applet direto, fora do painel, para testar
+# Roda o app GTK direto, para testar
 run *args:
-    env RUST_BACKTRACE=full cargo run --release -p {{name}} {{args}}
+    env RUST_BACKTRACE=full cargo run --release -p music-links-gtk {{args}}
+
+# Roda o applet do COSMIC direto, fora do painel, para testar
+run-applet *args:
+    env RUST_BACKTRACE=full cargo run --release -p cosmic-applet-musiclinks {{args}}
 
 install:
-    install -Dm0755 {{ cargo-target-dir / 'release' / name }} {{bin-dst}}
-    install -Dm0755 {{ cargo-target-dir / 'release' / 'musiclinks' }} {{cli-dst}}
-    install -Dm0644 applet/resources/{{appid}}.desktop {{desktop-dst}}
-    install -Dm0644 applet/resources/icons/hicolor/256x256/apps/{{appid}}.png {{icons-dst}}/256x256/apps/{{appid}}.png
-    install -Dm0644 applet/resources/icons/hicolor/symbolic/apps/{{appid}}-symbolic.svg {{icons-dst}}/symbolic/apps/{{appid}}-symbolic.svg
+    install -Dm0755 {{ cargo-target-dir / 'release' / 'music-links' }} {{bin-dir}}/music-links
+    install -Dm0755 {{ cargo-target-dir / 'release' / 'cosmic-applet-musiclinks' }} {{bin-dir}}/cosmic-applet-musiclinks
+    install -Dm0755 {{ cargo-target-dir / 'release' / 'musiclinks' }} {{bin-dir}}/musiclinks
+    install -Dm0644 resources/io.musiclinks.MusicLinks.desktop {{apps-dir}}/io.musiclinks.MusicLinks.desktop
+    install -Dm0644 resources/io.musiclinks.Applet.desktop {{apps-dir}}/io.musiclinks.Applet.desktop
+    install -Dm0644 resources/icons/hicolor/256x256/apps/{{icon}}.png {{icons-dir}}/256x256/apps/{{icon}}.png
+    install -Dm0644 resources/icons/hicolor/symbolic/apps/{{icon}}-symbolic.svg {{icons-dir}}/symbolic/apps/{{icon}}-symbolic.svg
 
 uninstall:
-    rm -f {{bin-dst}} {{cli-dst}} {{desktop-dst}} {{icons-dst}}/256x256/apps/{{appid}}.png {{icons-dst}}/symbolic/apps/{{appid}}-symbolic.svg
+    rm -f {{bin-dir}}/music-links {{bin-dir}}/cosmic-applet-musiclinks {{bin-dir}}/musiclinks
+    rm -f {{apps-dir}}/io.musiclinks.MusicLinks.desktop {{apps-dir}}/io.musiclinks.Applet.desktop
+    rm -f {{icons-dir}}/256x256/apps/{{icon}}.png {{icons-dir}}/symbolic/apps/{{icon}}-symbolic.svg

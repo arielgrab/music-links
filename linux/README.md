@@ -1,27 +1,116 @@
-# Music Links para Linux (applet do COSMIC)
+# Music Links para Linux
 
-Versão para o **Pop!_OS 24.04 (COSMIC)** do Music Links: um applet no painel que recebe um link de música ou álbum do **Apple Music**, **Spotify**, **YouTube** ou **YouTube Music** e mostra o link correspondente nos outros serviços.
+Recebe um link de música ou álbum do **Apple Music**, **Spotify**, **YouTube** ou **YouTube Music** e mostra o link correspondente nos outros serviços.
 
-Tem duas partes:
+Há duas formas de usar, e o pacote instala as duas:
 
-- `core/`: a lógica de conversão, mais o comando de terminal `musiclinks`.
-- `applet/`: o applet do painel, feito com a [libcosmic](https://github.com/pop-os/libcosmic).
+| | Onde funciona | Como abre |
+|---|---|---|
+| **App Music Links** (GTK4) | Qualquer desktop: GNOME, KDE, COSMIC, Hyprland, XFCE… | Menu de aplicativos, atalho de teclado ou ícone na bandeja |
+| **Applet do COSMIC** | Desktop COSMIC (Pop!_OS 24.04, Fedora COSMIC…) | Ícone no painel do COSMIC |
 
-## Instalar no Pop!_OS (jeito simples)
+O código tem três partes:
 
-1. Baixe o arquivo `music-links_<versão>_amd64.deb`.
+- `core/`: a lógica de conversão, compartilhada, mais o comando de terminal `musiclinks`.
+- `gtk/`: o app GTK4 + libadwaita, com ícone na bandeja via StatusNotifierItem.
+- `cosmic-applet/`: o applet do painel do COSMIC, feito com a [libcosmic](https://github.com/pop-os/libcosmic).
+
+## Instalar (Ubuntu, Pop!_OS, Debian e derivados)
+
+1. Baixe o `music-links_<versão>_amd64.deb` na página de Releases.
 2. Instale pelo terminal, na pasta onde o arquivo foi salvo:
 
    ```bash
-   sudo apt install ./music-links_0.2.0_amd64.deb
+   sudo apt install ./music-links_0.3.0_amd64.deb
    ```
 
-   Também dá para dar dois cliques no arquivo e instalar pela COSMIC Store.
-3. Adicione ao painel: **Configurações → Área de Trabalho → Painel → Applets → Adicionar applet → Music Links**. Se ele não aparecer na lista, saia da sessão e entre de novo.
+   Também dá para dar dois cliques no arquivo e instalar pela loja de apps do sistema.
+
+O pacote é para PCs x86_64 (Intel/AMD) e precisa de uma base igual ou mais nova que o Ubuntu 24.04 (GTK 4.14 e libadwaita 1.5). Em outras distros (Fedora, Arch…), compile pelo código: veja [Compilar e instalar](#compilar-e-instalar).
 
 Para desinstalar: `sudo apt remove music-links`.
 
-O pacote é para PCs x86_64 (Intel/AMD) com Pop!_OS 24.04.
+## Usar o app (qualquer desktop)
+
+Abra **Music Links** pelo menu de aplicativos. Para abrir mais rápido, crie um atalho de teclado que rode o comando `music-links`:
+
+- **GNOME:** Configurações → Teclado → Atalhos de teclado → Atalhos personalizados.
+- **KDE:** Configurações do Sistema → Atalhos → Adicionar comando.
+- **COSMIC:** Configurações → Teclado → Atalhos de teclado → Atalhos personalizados.
+- **Hyprland / Omarchy:** no `hyprland.conf`, `bind = SUPER, M, exec, music-links`. Para a janela abrir flutuante: `windowrule = float, class:io.musiclinks.MusicLinks`.
+
+Como funciona:
+
+- Rodar `music-links` com o app já aberto só traz a janela de volta, sem abrir outra cópia. Por isso o atalho reabre a janela na hora.
+- Fechar a janela não encerra o app: ele continua em segundo plano, com o ícone na bandeja. Para encerrar, use o botão **Sair** ou o menu do ícone.
+- O **ícone na bandeja** aparece no KDE, no COSMIC, na Waybar (Hyprland/Omarchy), no XFCE e no Cinnamon. No GNOME, só com a extensão [AppIndicator](https://extensions.gnome.org/extension/615/appindicator-support/) (o Ubuntu já vem com ela). Sem bandeja, o app funciona normalmente pelo atalho.
+
+## Usar o applet (desktop COSMIC)
+
+Adicione ao painel: **Configurações → Área de Trabalho → Painel → Applets → Adicionar applet → Music Links**. Se ele não aparecer na lista, saia da sessão e entre de novo.
+
+## Como funciona a conversão
+
+1. Copie um link de música ou álbum.
+2. Abra o app ou clique no applet. Ele lê a área de transferência e converte sozinho. Também dá para clicar em **Colar**, ou colar o link no campo e apertar Enter.
+3. Cada serviço mostra "título - artista" do resultado encontrado. Quando o texto não cabe, ele rola em loop. Passe o mouse sobre o texto para ver o link.
+4. Cada serviço tem botões para copiar, trocar para **outra versão** (⟳) e abrir. O ⟳ alterna entre os outros resultados encontrados, como remaster, ao vivo ou outro álbum. Também há um botão para copiar todos de uma vez.
+
+O app prefere a versão do mesmo álbum e ano do link original. Quando não encontra a música num serviço, mostra um link de busca nesse serviço.
+
+Na engrenagem dá para escolher o **país da loja**: use o mesmo da sua conta, porque o catálogo do Apple Music e do Spotify muda de um país para outro. Sem escolha, o app usa o idioma do sistema (`pt_BR` → BR). A escolha fica em `~/.config/musiclinks/country` e vale para o app, o applet e o terminal.
+
+### Spotify
+
+O Spotify só tem busca com credencial, e a Web API exige conta Premium. Crie um app em https://developer.spotify.com/dashboard com a **Web API** marcada. Depois, na engrenagem, cole o Client ID e o Client Secret e clique em Salvar. As credenciais ficam no chaveiro do sistema (Secret Service: GNOME Keyring ou KWallet).
+
+Sem credencial, links do Spotify colados como entrada funcionam normalmente, mas o link de saída para o Spotify aparece como busca.
+
+## Pelo terminal
+
+O pacote também instala o comando `musiclinks`. O país da loja é opcional:
+
+```bash
+musiclinks "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT" BR
+```
+
+As variáveis `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`, se definidas, têm prioridade sobre o chaveiro.
+
+## Compilar e instalar
+
+1. Instale as dependências de compilação:
+
+   - **Ubuntu / Pop!_OS / Debian:**
+
+     ```bash
+     sudo apt install cargo cmake just pkgconf libexpat1-dev libfontconfig-dev libfreetype-dev libxkbcommon-dev libgtk-4-dev libadwaita-1-dev
+     ```
+
+   - **Fedora:**
+
+     ```bash
+     sudo dnf install cargo cmake just pkgconf expat-devel fontconfig-devel freetype-devel libxkbcommon-devel gtk4-devel libadwaita-devel
+     ```
+
+   - **Arch / Omarchy:**
+
+     ```bash
+     sudo pacman -S --needed rust cmake just pkgconf expat fontconfig freetype2 libxkbcommon gtk4 libadwaita
+     ```
+
+   O `cargo` das distros pode ser antigo demais para a `libcosmic`. Se a compilação reclamar da versão do Rust, instale pelo [rustup](https://rustup.rs).
+
+2. Compile e instale. Rode a partir desta pasta (`linux/`); a primeira compilação demora alguns minutos:
+
+   ```bash
+   just build-release
+   ```
+
+   ```bash
+   sudo just install
+   ```
+
+Para remover: `sudo just uninstall`.
 
 ## Gerar o pacote .deb
 
@@ -35,59 +124,9 @@ docker build -t musiclinks-deb-build packaging
 docker run --rm -v "$PWD":/src musiclinks-deb-build packaging/build-deb.sh
 ```
 
-O arquivo sai em `dist/`.
-
-## Compilar e instalar direto no Pop!_OS
-
-1. Instale as dependências de compilação:
-
-   ```bash
-   sudo apt install cargo cmake just libexpat1-dev libfontconfig-dev libfreetype-dev libxkbcommon-dev pkgconf
-   ```
-
-   O pacote `cargo` do apt pode ser antigo demais para a `libcosmic`. Se a compilação reclamar da versão do Rust, instale pelo [rustup](https://rustup.rs) e rode `rustup update`.
-
-2. Compile e instale. Rode a partir desta pasta (`linux/`); a primeira compilação demora alguns minutos:
-
-   ```bash
-   just build-release
-   ```
-
-   ```bash
-   sudo just install
-   ```
-
-3. Adicione ao painel: **Configurações → Área de Trabalho → Painel → Applets → Adicionar applet → Music Links**.
-
-Para remover: `sudo just uninstall`.
-
-## Como usar
-
-1. Copie um link de música ou álbum.
-2. Clique no ícone do applet no painel. Ele tenta ler a área de transferência e converter sozinho. Se não converter, clique em **Colar** ou cole o link no campo e aperte Enter.
-3. Cada serviço tem botões para copiar, abrir e trocar para **outra versão** (⟳). Esse último alterna entre os outros resultados encontrados, como remaster, ao vivo ou outro álbum. Também há um botão para copiar todos de uma vez.
-
-O app prefere a versão do mesmo álbum e ano do link original. Na engrenagem dá para escolher o **país da loja**: use o mesmo da sua conta, porque o catálogo do Apple Music e do Spotify muda de um país para outro. Sem escolha, o app usa o idioma do sistema (`pt_BR` → BR). A escolha fica em `~/.config/musiclinks/country`.
-
-Quando o app não encontra a música num serviço, ele mostra um link de busca nesse serviço.
-
-### Spotify
-
-O Spotify só tem busca com credencial, e a Web API exige conta Premium. Crie um app em https://developer.spotify.com/dashboard com a **Web API** marcada. Depois, no applet, clique na engrenagem, cole o Client ID e o Client Secret e clique em Salvar. As credenciais ficam no chaveiro do sistema (Secret Service).
-
-Sem credencial, links do Spotify colados como entrada funcionam normalmente, mas o link de saída para o Spotify aparece como busca.
-
-## Pelo terminal
-
-`just install` também instala o comando `musiclinks`:
-
-```bash
-musiclinks "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT"
-```
-
-As variáveis `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`, se definidas, têm prioridade sobre o chaveiro.
+O arquivo sai em `dist/`. O workflow de releases faz o mesmo num runner Ubuntu 24.04 a cada tag.
 
 ## Observações
 
 - A busca do YouTube Music usa uma API não documentada do Google e pode quebrar se o Google mudar algo.
-- O país da loja vem do locale do sistema (`pt_BR` → BR).
+- No Wayland, o app não consegue escolher onde a janela abre, então ela não aparece colada ao ícone da bandeja.

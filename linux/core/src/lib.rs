@@ -9,6 +9,6 @@ pub mod settings;
 mod spotify;
 mod youtube;
 
-pub use models::{MediaInfo, MediaKind, Resolution, ResolveError, Service, ServiceLink};
+pub use models::{LinkOption, MediaInfo, MediaKind, Resolution, ResolveError, Service, ServiceLink};
 pub use parser::{parse, ParsedLink};
 pub use resolver::{default_country, locale_country, resolve};

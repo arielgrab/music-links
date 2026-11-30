@@ -4,13 +4,14 @@ Cole um link de música ou álbum do **Apple Music**, **Spotify**, **YouTube** o
 
 | Plataforma | Como aparece | Pasta | Stack |
 |---|---|---|---|
-| macOS 13+ | Ícone na barra de menus | [`macos/`](macos/README.md) | Swift + SwiftUI |
-| Pop!_OS 24.04 (COSMIC) | Applet no painel | [`linux/`](linux/README.md) | Rust + libcosmic |
+| macOS 13+ (Apple Silicon) | Ícone na barra de menus | [`macos/`](macos/README.md) | Swift + SwiftUI |
+| Linux, qualquer desktop | Janela, atalho de teclado e ícone na bandeja | [`linux/gtk`](linux/README.md) | Rust + GTK4/libadwaita |
+| Linux com COSMIC | Applet no painel | [`linux/cosmic-applet`](linux/README.md) | Rust + libcosmic |
 
-As duas versões fazem a mesma coisa:
+Todas as versões fazem a mesma coisa:
 
 - leem a área de transferência ao abrir e convertem sozinhas;
-- mostram um link por serviço, com botões para copiar, abrir e trocar para outra versão (remaster, ao vivo, outro álbum);
+- mostram "título - artista" do resultado de cada serviço (rolando em loop quando não cabe), com botões para copiar, abrir e trocar para outra versão (remaster, ao vivo, outro álbum);
 - preferem a versão do mesmo álbum e ano do link original;
 - deixam escolher o país da loja e guardar as credenciais do Spotify nas configurações.
 
@@ -19,7 +20,7 @@ As duas versões fazem a mesma coisa:
 Baixe a versão mais recente na página de **Releases** do repositório:
 
 - **macOS:** `Music-Links-macOS-<versão>.zip`. Veja as instruções em [macos/README.md](macos/README.md#instalar-pelo-release).
-- **Pop!_OS 24.04 (x86_64):** `music-links_<versão>_amd64.deb`. Veja as instruções em [linux/README.md](linux/README.md#instalar-no-popos-jeito-simples).
+- **Linux (x86_64), Ubuntu 24.04 / Pop!_OS 24.04 ou mais novos e derivados:** `music-links_<versão>_amd64.deb`, que traz o app GTK e o applet do COSMIC. Em outras distros, compile pelo código. Veja as instruções em [linux/README.md](linux/README.md).
 
 ## Spotify
 
@@ -27,15 +28,15 @@ A busca no Spotify exige credenciais da Web API, e o Spotify só libera a Web AP
 
 ## Publicar uma versão
 
-1. Atualize a versão em `macos/Resources/Info.plist`, `linux/core/Cargo.toml` e `linux/applet/Cargo.toml`. Os arquivos gerados usam sempre a versão da tag, mas assim o build local fica igual.
+1. Atualize a versão em `macos/Resources/Info.plist`, `linux/core/Cargo.toml`, `linux/cosmic-applet/Cargo.toml` e `linux/gtk/Cargo.toml`. Os arquivos gerados usam sempre a versão da tag, mas assim o build local fica igual.
 2. Crie e envie a tag:
 
    ```bash
-   git tag v0.2.0
+   git tag v0.3.0
    ```
 
    ```bash
-   git push origin v0.2.0
+   git push origin v0.3.0
    ```
 
 O workflow [`release.yml`](.github/workflows/release.yml) compila o app do Mac num runner macOS, gera o `.deb` num Ubuntu 24.04 e publica o Release com os dois arquivos e as notas geradas a partir dos commits.
@@ -43,4 +44,4 @@ O workflow [`release.yml`](.github/workflows/release.yml) compila o app do Mac n
 ## Observações
 
 - A conversão usa a iTunes Search/Lookup API, a Spotify Web API, o oEmbed do Spotify e do YouTube e a API interna do YouTube Music. Esta última não é documentada e pode mudar sem aviso.
-- A lógica de conversão existe em Swift (Mac) e em Rust (Linux). Mudanças em alguma API precisam ser feitas nos dois lugares.
+- A lógica de conversão existe em Swift (Mac) e em Rust (Linux, compartilhada pelo app GTK e pelo applet). Mudanças em alguma API precisam ser feitas nos dois lugares. Mudanças na interface do Linux precisam ser feitas no app GTK e no applet.
