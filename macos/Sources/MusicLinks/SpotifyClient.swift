@@ -37,6 +37,7 @@ struct SpotifyCredentials {
 
 struct SpotifyClient {
     let country: String
+    var useKeychain = true
 
     func metadata(kind: MediaKind, id: String) async throws -> MediaInfo {
         let pageURL = Self.url(kind: kind, id: id)
@@ -98,5 +99,46 @@ struct SpotifyClient {
             throw URLError(.userAuthenticationRequired)
         }
         return token
+    }
+}
+
+extension SpotifyClient: StreamingProvider {
+    var services: [Service] { [.spotify] }
+
+    func parse(_ input: LinkInput) -> ParsedLink? {
+        if input.url.scheme == "spotify", input.host.isEmpty {
+            let parts = input.url.path.split(separator: ":").map(String.init)
+            guard parts.count == 2, let kind = spotifyKind(parts[0]) else { return nil }
+            return .spotify(kind: kind, id: parts[1])
+        }
+        let path = input.path
+        guard ["open.spotify.com", "play.spotify.com"].contains(input.host),
+              let index = path.firstIndex(where: { spotifyKind($0) != nil }), index + 1 < path.count,
+              let kind = spotifyKind(path[index]) else { return nil }
+        return .spotify(kind: kind, id: path[index + 1])
+    }
+
+    private func spotifyKind(_ segment: String) -> MediaKind? {
+        switch segment {
+        case "track": return .song
+        case "album": return .album
+        default: return nil
+        }
+    }
+
+    func source(_ link: ParsedLink) async throws -> Source {
+        guard case let .spotify(kind, id) = link else { throw ResolveError.unsupportedURL }
+        return Source(info: try await metadata(kind: kind, id: id), urls: [.spotify: Self.url(kind: kind, id: id)])
+    }
+
+    func search(_ info: MediaInfo) async throws -> Results {
+        guard useKeychain else { return [:] }
+        let credentials = SpotifyCredentials.current()
+        guard credentials.isComplete else { return [:] }
+        return [.spotify: try await find(info, credentials: credentials).map(LinkOption.init)]
+    }
+
+    func searchURL(_ service: Service, query: String) -> URL {
+        URL(string: "https://open.spotify.com/search/")!.appending(component: query)
     }
 }

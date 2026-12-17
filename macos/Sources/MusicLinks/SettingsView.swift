@@ -24,7 +24,7 @@ struct SettingsView: View {
             Divider()
 
             Text("País da loja").font(.headline)
-            Text("Código de duas letras da loja do Apple Music e do Spotify (ex.: BR, US). Use o mesmo país da sua conta: o catálogo muda de um país para outro. Em branco, usa a região do Mac (\(Locale.current.region?.identifier ?? "BR")).")
+            Text("Código de duas letras da loja do Apple Music, Spotify e Qobuz (ex.: BR, US). Use o mesmo país da sua conta: o catálogo muda de um país para outro. Em branco, usa a região do Mac (\(Locale.current.region?.identifier ?? "BR")).")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             TextField("BR", text: $country)

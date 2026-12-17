@@ -24,8 +24,7 @@ pub struct AppModel {
     popup: Option<Id>,
     screen: Screen,
     input: String,
-    // Incrementa a cada conversão para descartar respostas de conversões antigas.
-    request: u64,
+    search: musiclinks_core::SearchInput,
     loading: bool,
     resolution: Option<Resolution>,
     error: Option<String>,
@@ -44,6 +43,7 @@ pub enum Message {
     TogglePopup,
     PopupClosed(Id),
     InputChanged(String),
+    AutoSearch(u64),
     Convert,
     Paste,
     Pasted(Option<String>),
@@ -119,8 +119,30 @@ impl cosmic::Application for AppModel {
                     self.screen = Screen::Converter;
                 }
             }
-            Message::InputChanged(text) => self.input = text,
-            Message::Convert => return self.convert(),
+            Message::InputChanged(text) => {
+                if text != self.input {
+                    self.input = text;
+                    self.loading = false;
+                    self.resolution = None;
+                    self.error = None;
+                    if let Some(timer) = self.search.edit(&self.input) {
+                        return cosmic::task::future(async move {
+                            tokio::time::sleep(musiclinks_core::AUTO_SEARCH_DELAY).await;
+                            Message::AutoSearch(timer)
+                        });
+                    }
+                }
+            }
+            Message::AutoSearch(timer) => {
+                if self.search.is_current(timer) {
+                    return self.convert();
+                }
+            }
+            Message::Convert => {
+                if !self.loading {
+                    return self.convert();
+                }
+            }
             Message::Paste => return read_clipboard(),
             Message::Pasted(Some(text)) => {
                 let link = text.trim().to_string();
@@ -132,7 +154,7 @@ impl cosmic::Application for AppModel {
             }
             Message::Pasted(None) => {}
             Message::Resolved(request, result) => {
-                if request == self.request {
+                if self.search.is_current(request) {
                     self.loading = false;
                     match result {
                         Ok(resolution) => self.resolution = Some(resolution),
@@ -233,12 +255,11 @@ impl cosmic::Application for AppModel {
 
 impl AppModel {
     fn convert(&mut self) -> Task<cosmic::Action<Message>> {
-        self.request += 1;
         self.loading = true;
         self.error = None;
         self.resolution = None;
         self.copied = None;
-        let request = self.request;
+        let request = self.search.start();
         let text = self.input.clone();
         cosmic::task::future(async move {
             let country = musiclinks_core::default_country();
@@ -248,8 +269,9 @@ impl AppModel {
     }
 
     fn converter_view(&self) -> Element<'_, Message> {
-        let input = widget::text_input("Cole um link do Apple Music, Spotify ou YouTube", &self.input)
+        let input = widget::text_input("Cole um link de música ou álbum", &self.input)
             .on_input(Message::InputChanged)
+            .on_paste(Message::InputChanged)
             .on_submit(|_| Message::Convert)
             .width(Length::Fill);
         let header = widget::Row::new()
@@ -348,7 +370,7 @@ impl AppModel {
             .push(widget::divider::horizontal::default())
             .push(widget::text::heading("País da loja"))
             .push(widget::text::caption(format!(
-                "Código de duas letras da loja do Apple Music e do Spotify (ex.: BR, US). Use o mesmo país da sua \
+                "Código de duas letras da loja do Apple Music, Spotify e Qobuz (ex.: BR, US). Use o mesmo país da sua \
                  conta: o catálogo muda de um país para outro. Em branco, usa o idioma do sistema ({}).",
                 musiclinks_core::locale_country()
             )))

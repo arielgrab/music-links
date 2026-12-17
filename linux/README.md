@@ -1,6 +1,6 @@
 # Music Links para Linux
 
-Recebe um link de música ou álbum do **Apple Music**, **Spotify**, **YouTube** ou **YouTube Music** e mostra o link correspondente nos outros serviços.
+Recebe um link de música ou álbum do **Apple Music**, **Spotify**, **YouTube**, **YouTube Music** ou **Qobuz** e mostra o link correspondente nos outros serviços.
 
 Há três programas, cada um no seu pacote:
 
@@ -17,6 +17,8 @@ O código tem três partes:
 - `core/`: a lógica de conversão, compartilhada, mais o comando de terminal `musiclinks`.
 - `gtk/`: o app GTK4 + libadwaita, com ícone na bandeja via StatusNotifierItem.
 - `cosmic-applet/`: o applet do painel do COSMIC, feito com a [libcosmic](https://github.com/pop-os/libcosmic).
+
+O [Qobuz](../README.md#qobuz) funciona sem credenciais e usa as sugestões de busca do site para músicas e álbuns.
 
 ## Instalar (Ubuntu, Pop!_OS, Debian e derivados)
 
@@ -57,13 +59,13 @@ Adicione ao painel: **Configurações → Área de Trabalho → Painel → Apple
 ## Como funciona a conversão
 
 1. Copie um link de música ou álbum.
-2. Abra o app ou clique no applet. Ele lê a área de transferência e converte sozinho. Também dá para clicar em **Colar**, ou colar o link no campo e apertar Enter.
+2. Abra o app ou clique no applet. Ele lê a área de transferência e converte sozinho. Ao colar ou editar um link válido no campo, a busca começa 350 ms após a última alteração. Enter e o botão **Colar** iniciam a busca imediatamente.
 3. Cada serviço mostra "título - artista" do resultado encontrado. Quando o texto não cabe, ele rola em loop. Passe o mouse sobre o texto para ver o link.
 4. Cada serviço tem botões para copiar, trocar para **outra versão** (⟳) e abrir. O ⟳ alterna entre os outros resultados encontrados, como remaster, ao vivo ou outro álbum. Também há um botão para copiar todos de uma vez.
 
 O app prefere a versão do mesmo álbum e ano do link original. Quando não encontra a música num serviço, mostra um link de busca nesse serviço.
 
-Na engrenagem dá para escolher o **país da loja**: use o mesmo da sua conta, porque o catálogo do Apple Music e do Spotify muda de um país para outro. Sem escolha, o app usa o idioma do sistema (`pt_BR` → BR). A escolha fica em `~/.config/musiclinks/country` e vale para o app, o applet e o terminal.
+Na engrenagem dá para escolher o **país da loja**: use o mesmo da sua conta, porque o catálogo do Apple Music, do Spotify e do Qobuz muda de um país para outro. Sem escolha, o app usa o idioma do sistema (`pt_BR` → BR). A escolha fica em `~/.config/musiclinks/country` e vale para o app, o applet e o terminal.
 
 ### Spotify
 

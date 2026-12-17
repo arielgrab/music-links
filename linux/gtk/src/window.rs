@@ -36,8 +36,7 @@ struct Inner {
 
 #[derive(Default)]
 struct State {
-    // Incrementa a cada conversão para descartar respostas de conversões antigas.
-    request: u64,
+    search: musiclinks_core::SearchInput,
     resolution: Option<Resolution>,
     rows: Vec<Row>,
     copied: Option<Service>,
@@ -64,7 +63,7 @@ impl MainWindow {
         header.pack_end(&gear);
 
         let entry = gtk::Entry::builder()
-            .placeholder_text("Cole um link do Apple Music, Spotify ou YouTube")
+            .placeholder_text("Cole um link de música ou álbum")
             .hexpand(true)
             .build();
         let paste = gtk::Button::with_label("Colar");
@@ -128,7 +127,7 @@ impl MainWindow {
         set_margins(&settings_page, 14);
         settings_page.append(&heading("País da loja"));
         settings_page.append(&description(&format!(
-            "Código de duas letras da loja do Apple Music e do Spotify (ex.: BR, US). Use o mesmo país da sua conta: \
+            "Código de duas letras da loja do Apple Music, Spotify e Qobuz (ex.: BR, US). Use o mesmo país da sua conta: \
              o catálogo muda de um país para outro. Em branco, usa o idioma do sistema ({}).",
             musiclinks_core::locale_country()
         )));
@@ -183,6 +182,7 @@ impl MainWindow {
             state: RefCell::new(State::default()),
         }));
 
+        this.0.entry.connect_changed(glib::clone!(#[strong] this, move |entry| this.edit(entry.text().as_str())));
         this.0.entry.connect_activate(glib::clone!(#[strong] this, move |_| this.convert()));
         paste.connect_clicked(glib::clone!(#[strong] this, move |_| this.paste()));
         copy_all.connect_clicked(glib::clone!(#[strong] this, move |_| this.copy_all()));
@@ -214,13 +214,33 @@ impl MainWindow {
         });
     }
 
+    fn edit(&self, text: &str) {
+        let timer = {
+            let mut state = self.0.state.borrow_mut();
+            state.resolution = None;
+            state.search.edit(text)
+        };
+        self.0.loading.set_visible(false);
+        self.0.error.set_visible(false);
+        self.0.result.set_visible(false);
+        let Some(timer) = timer else { return };
+        let this = self.clone();
+        glib::timeout_add_local_once(musiclinks_core::AUTO_SEARCH_DELAY, move || {
+            if this.0.state.borrow().search.is_current(timer) {
+                this.convert();
+            }
+        });
+    }
+
     fn convert(&self) {
+        if self.0.loading.is_visible() {
+            return;
+        }
         let request = {
             let mut state = self.0.state.borrow_mut();
-            state.request += 1;
             state.resolution = None;
             state.copied = None;
-            state.request
+            state.search.start()
         };
         self.0.loading.set_visible(true);
         self.0.error.set_visible(false);
@@ -233,7 +253,7 @@ impl MainWindow {
                 musiclinks_core::resolve(&text, &musiclinks_core::default_country()).await.map_err(|e| e.to_string())
             });
             let result = job.await.unwrap_or_else(|_| Err("Falha inesperada na conversão.".into()));
-            if this.0.state.borrow().request != request {
+            if !this.0.state.borrow().search.is_current(request) {
                 return;
             }
             this.0.loading.set_visible(false);

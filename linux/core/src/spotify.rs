@@ -3,7 +3,63 @@ use base64::Engine;
 use crate::credentials::SpotifyCredentials;
 use crate::http::{self, HttpResult};
 use crate::matcher::{self, Candidate};
-use crate::models::{MediaInfo, MediaKind, ResolveError};
+use crate::models::{MediaInfo, MediaKind, ResolveError, Service};
+use crate::parser::ParsedLink;
+use crate::provider::{Metadata, Search, Source, StreamingProvider, options};
+
+pub struct Spotify;
+
+impl StreamingProvider for Spotify {
+    fn services(&self) -> &[Service] {
+        &[Service::Spotify]
+    }
+
+    fn parse(&self, url: &url::Url) -> Option<ParsedLink> {
+        fn spotify_kind(segment: &str) -> Option<MediaKind> {
+            match segment {
+                "track" => Some(MediaKind::Song),
+                "album" => Some(MediaKind::Album),
+                _ => None,
+            }
+        }
+
+        if url.scheme() == "spotify" {
+            let (kind, id) = url.path().split_once(':')?;
+            if id.is_empty() || id.contains(':') {
+                return None;
+            }
+            return Some(ParsedLink::Spotify { kind: spotify_kind(kind)?, id: id.into() });
+        }
+        if !matches!(url.host_str()?, "open.spotify.com" | "play.spotify.com") {
+            return None;
+        }
+        let path: Vec<_> = url.path_segments()?.filter(|s| !s.is_empty()).collect();
+        let index = path.iter().position(|s| spotify_kind(s).is_some())?;
+        Some(ParsedLink::Spotify { kind: spotify_kind(path[index])?, id: path.get(index + 1)?.to_string() })
+    }
+
+    fn source<'a>(&'a self, link: &'a ParsedLink, _country: &'a str) -> Metadata<'a> {
+        Box::pin(async move {
+            let ParsedLink::Spotify { kind, id } = link else { return Err(ResolveError::UnsupportedUrl) };
+            Ok(Source { info: metadata(*kind, id).await?, urls: vec![(Service::Spotify, url(*kind, id))] })
+        })
+    }
+
+    fn search<'a>(&'a self, info: &'a MediaInfo, country: &'a str) -> Search<'a> {
+        Box::pin(async move {
+            let credentials = tokio::task::spawn_blocking(crate::credentials::load).await?;
+            if !credentials.is_complete() {
+                return Ok(vec![]);
+            }
+            Ok(vec![(Service::Spotify, options(find(info, &credentials, country).await?))])
+        })
+    }
+
+    fn search_url(&self, _service: Service, query: &str, _country: &str) -> String {
+        let q = urlencoding::encode(query);
+        format!("https://open.spotify.com/search/{q}")
+    }
+}
 
 // Com UA de navegador o Spotify devolve a SPA sem as meta tags; UA de preview de link recebe o HTML completo.
 const PREVIEW_UA: &str = "facebookexternalhit/1.1";

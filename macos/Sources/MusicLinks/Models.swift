@@ -1,7 +1,7 @@
 import Foundation
 
 enum Service: String, CaseIterable, Identifiable {
-    case appleMusic, spotify, youtube, youtubeMusic
+    case appleMusic, spotify, youtube, youtubeMusic, qobuz
 
     var id: String { rawValue }
 
@@ -11,16 +11,7 @@ enum Service: String, CaseIterable, Identifiable {
         case .spotify: return "Spotify"
         case .youtube: return "YouTube"
         case .youtubeMusic: return "YouTube Music"
-        }
-    }
-
-    func searchURL(for query: String, country: String) -> URL {
-        let q = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
-        switch self {
-        case .appleMusic: return URL(string: "https://music.apple.com/\(country.lowercased())/search?term=\(q)")!
-        case .spotify: return URL(string: "https://open.spotify.com/search/\(q)")!
-        case .youtube: return URL(string: "https://www.youtube.com/results?search_query=\(q)")!
-        case .youtubeMusic: return URL(string: "https://music.youtube.com/search?q=\(q)")!
+        case .qobuz: return "Qobuz"
         }
     }
 }
@@ -88,7 +79,7 @@ enum ResolveError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsupportedURL:
-            return "Link não reconhecido. Use um link do Apple Music, Spotify, YouTube ou YouTube Music."
+            return "Link não reconhecido. Use um link do Apple Music, Spotify, YouTube, YouTube Music ou Qobuz."
         case .metadataUnavailable:
             return "Não consegui ler as informações desse link."
         }

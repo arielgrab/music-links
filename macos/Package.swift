@@ -5,6 +5,7 @@ let package = Package(
     name: "MusicLinks",
     platforms: [.macOS(.v13)],
     targets: [
-        .executableTarget(name: "MusicLinks", path: "Sources/MusicLinks")
+        .executableTarget(name: "MusicLinks", path: "Sources/MusicLinks"),
+        .testTarget(name: "MusicLinksTests", dependencies: ["MusicLinks"])
     ]
 )

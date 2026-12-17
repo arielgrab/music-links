@@ -1,8 +1,89 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::http::{self, HttpResult};
 use crate::matcher::{self, Candidate};
-use crate::models::{MediaInfo, MediaKind, ResolveError};
+use crate::models::{MediaInfo, MediaKind, ResolveError, Service};
+use crate::parser::ParsedLink;
+use crate::provider::{Metadata, Search, Source, StreamingProvider, options};
+
+pub struct YouTube;
+
+impl StreamingProvider for YouTube {
+    fn services(&self) -> &[Service] {
+        &[Service::YouTube, Service::YouTubeMusic]
+    }
+
+    fn parse(&self, url: &url::Url) -> Option<ParsedLink> {
+        let host = url.host_str()?;
+        if !matches!(host, "youtu.be" | "youtube.com" | "www.youtube.com" | "m.youtube.com" | "music.youtube.com") {
+            return None;
+        }
+        let path: Vec<_> = url.path_segments()?.filter(|s| !s.is_empty()).collect();
+        if host == "youtu.be" {
+            return Some(ParsedLink::YouTubeVideo { id: path.first()?.to_string(), from_music: false });
+        }
+        let from_music = host == "music.youtube.com";
+        let query = |name: &str| url.query_pairs().find(|(k, _)| k == name).map(|(_, v)| v.into_owned());
+        if let Some(id) = query("v") {
+            return Some(ParsedLink::YouTubeVideo { id, from_music });
+        }
+        match path.as_slice() {
+            ["shorts", id, ..] => Some(ParsedLink::YouTubeVideo { id: id.to_string(), from_music: false }),
+            ["playlist", ..] => Some(ParsedLink::YouTubePlaylist { id: query("list")?, from_music }),
+            _ => None,
+        }
+    }
+
+    fn source<'a>(&'a self, link: &'a ParsedLink, country: &'a str) -> Metadata<'a> {
+        Box::pin(async move {
+            match link {
+                ParsedLink::YouTubeVideo { id, from_music } => {
+                    let links = video_links(id);
+                    let known = if *from_music {
+                        (Service::YouTubeMusic, links.youtube_music)
+                    } else {
+                        (Service::YouTube, links.youtube)
+                    };
+                    Ok(Source { info: video_metadata(id, country).await?, urls: vec![known] })
+                }
+                ParsedLink::YouTubePlaylist { id, .. } => {
+                    let links = playlist_links(id);
+                    Ok(Source {
+                        info: playlist_metadata(id, country).await?,
+                        urls: vec![(Service::YouTube, links.youtube), (Service::YouTubeMusic, links.youtube_music)],
+                    })
+                }
+                _ => Err(ResolveError::UnsupportedUrl),
+            }
+        })
+    }
+
+    fn search<'a>(&'a self, info: &'a MediaInfo, country: &'a str) -> Search<'a> {
+        Box::pin(async move {
+            let items = find(info, country).await?;
+            let videos = items
+                .iter()
+                .filter_map(|c| {
+                    Some(crate::models::LinkOption {
+                        url: c.extra_url.clone()?,
+                        title: c.title.clone(),
+                        artist: c.artist.clone(),
+                    })
+                })
+                .collect();
+            Ok(vec![(Service::YouTube, videos), (Service::YouTubeMusic, options(items))])
+        })
+    }
+
+    fn search_url(&self, service: Service, query: &str, _country: &str) -> String {
+        let q = urlencoding::encode(query);
+        if service == Service::YouTube {
+            format!("https://www.youtube.com/results?search_query={q}")
+        } else {
+            format!("https://music.youtube.com/search?q={q}")
+        }
+    }
+}
 
 // Parâmetros de filtro da busca do YouTube Music ("Músicas" e "Álbuns").
 const SONGS_FILTER: &str = "EgWKAQIIAWoKEAkQBRAKEAMQBA==";
@@ -39,7 +120,9 @@ pub async fn video_metadata(id: &str, country: &str) -> Result<MediaInfo, Resolv
 
     // Troca o título "de vídeo" pelos dados canônicos da faixa no YouTube Music, quando bate.
     if let Ok(results) = search_songs(&guess.search_query(), country).await {
-        if let Some((info, _)) = results.into_iter().find(|(_, c)| matcher::best(std::slice::from_ref(c), &guess).is_some()) {
+        if let Some((info, _)) =
+            results.into_iter().find(|(_, c)| matcher::best(std::slice::from_ref(c), &guess).is_some())
+        {
             return Ok(info);
         }
     }
@@ -88,10 +171,21 @@ async fn search_songs(query: &str, country: &str) -> HttpResult<Vec<(MediaInfo, 
                 return None;
             }
             let links = video_links(video_id);
-            let info =
-                MediaInfo { kind: MediaKind::Song, title: title.clone(), artist: artist.clone(), album: album.clone(), year: None };
-            let candidate =
-                Candidate { title, artist, url: links.youtube_music, extra_url: Some(links.youtube), album, year: None };
+            let info = MediaInfo {
+                kind: MediaKind::Song,
+                title: title.clone(),
+                artist: artist.clone(),
+                album: album.clone(),
+                year: None,
+            };
+            let candidate = Candidate {
+                title,
+                artist,
+                url: links.youtube_music,
+                extra_url: Some(links.youtube),
+                album,
+                year: None,
+            };
             Some((info, candidate))
         })
         .collect())
@@ -112,7 +206,14 @@ async fn search_albums(query: &str, country: &str) -> HttpResult<Vec<Candidate>>
             // A segunda coluna termina no ano: "Album • Artista • 1987".
             let year = matcher::year(item_runs.last().and_then(|r| r["text"].as_str()));
             let links = playlist_links(playlist_id);
-            Some(Candidate { title, artist, url: links.youtube_music, extra_url: Some(links.youtube), album: None, year })
+            Some(Candidate {
+                title,
+                artist,
+                url: links.youtube_music,
+                extra_url: Some(links.youtube),
+                album: None,
+                year,
+            })
         })
         .collect())
 }
@@ -141,9 +242,7 @@ fn runs(item: &Value, column: usize) -> Vec<Value> {
 
 fn columns(item: &Value) -> Vec<String> {
     let count = item["flexColumns"].as_array().map_or(0, Vec::len);
-    (0..count)
-        .map(|i| runs(item, i).iter().filter_map(|r| r["text"].as_str()).collect::<String>())
-        .collect()
+    (0..count).map(|i| runs(item, i).iter().filter_map(|r| r["text"].as_str()).collect::<String>()).collect()
 }
 
 fn run_texts(runs: &[Value], page_type: &str) -> Vec<String> {

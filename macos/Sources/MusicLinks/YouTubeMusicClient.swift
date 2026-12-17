@@ -134,3 +134,50 @@ struct YouTubeMusicClient {
         }.compactMap { $0["text"] as? String }
     }
 }
+
+extension YouTubeMusicClient: StreamingProvider {
+    var services: [Service] { [.youtube, .youtubeMusic] }
+
+    func parse(_ input: LinkInput) -> ParsedLink? {
+        let (host, path, query) = (input.host, input.path, input.query)
+        switch host {
+        case "youtu.be":
+            return path.first.map { .youtubeVideo(id: $0, fromMusic: false) }
+        case "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com":
+            let fromMusic = host == "music.youtube.com"
+            if let v = query["v"] { return .youtubeVideo(id: v, fromMusic: fromMusic) }
+            if path.first == "shorts", path.count > 1 { return .youtubeVideo(id: path[1], fromMusic: false) }
+            if path.first == "playlist", let list = query["list"] { return .youtubePlaylist(id: list, fromMusic: fromMusic) }
+            return nil
+        default:
+            return nil
+        }
+    }
+
+    func source(_ link: ParsedLink) async throws -> Source {
+        switch link {
+        case let .youtubeVideo(id, fromMusic):
+            let links = Self.links(videoID: id)
+            let urls: [Service: URL] = fromMusic ? [.youtubeMusic: links.youtubeMusic] : [.youtube: links.youtube]
+            return Source(info: try await videoMetadata(id: id), urls: urls)
+        case let .youtubePlaylist(id, _):
+            let links = Self.links(playlistID: id)
+            return Source(info: try await playlistMetadata(id: id),
+                          urls: [.youtube: links.youtube, .youtubeMusic: links.youtubeMusic])
+        default: throw ResolveError.unsupportedURL
+        }
+    }
+
+    func search(_ info: MediaInfo) async throws -> Results {
+        let candidates = try await find(info)
+        let videos = candidates.compactMap { item in
+            item.extraURL.map { LinkOption(url: $0, title: item.title, artist: item.artist) }
+        }
+        return [.youtube: videos, .youtubeMusic: candidates.map(LinkOption.init)]
+    }
+
+    func searchURL(_ service: Service, query: String) -> URL {
+        service == .youtube ? HTTP.url("https://www.youtube.com/results", ["search_query": query])
+                            : HTTP.url("https://music.youtube.com/search", ["q": query])
+    }
+}

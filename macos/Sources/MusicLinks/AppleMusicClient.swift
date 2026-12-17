@@ -49,3 +49,31 @@ struct AppleMusicClient {
         return components.url ?? url
     }
 }
+
+extension AppleMusicClient: StreamingProvider {
+    var services: [Service] { [.appleMusic] }
+
+    func parse(_ input: LinkInput) -> ParsedLink? {
+        guard ["music.apple.com", "itunes.apple.com", "geo.music.apple.com"].contains(input.host) else { return nil }
+        let (path, query) = (input.path, input.query)
+        guard let typeIndex = path.firstIndex(where: { $0 == "album" || $0 == "song" }),
+              let id = path.last, id.allSatisfy(\.isNumber) else { return nil }
+        if path[typeIndex] == "song" { return .appleMusic(kind: .song, id: id) }
+        if let trackID = query["i"] { return .appleMusic(kind: .song, id: trackID) }
+        return .appleMusic(kind: .album, id: id)
+    }
+
+    func source(_ link: ParsedLink) async throws -> Source {
+        guard case let .appleMusic(kind, id) = link else { throw ResolveError.unsupportedURL }
+        return Source(info: try await metadata(kind: kind, id: id),
+                      urls: [.appleMusic: Self.url(kind: kind, id: id, country: country)])
+    }
+
+    func search(_ info: MediaInfo) async throws -> Results {
+        [.appleMusic: try await find(info).map(LinkOption.init)]
+    }
+
+    func searchURL(_ service: Service, query: String) -> URL {
+        HTTP.url("https://music.apple.com/\(country.lowercased())/search", ["term": query])
+    }
+}

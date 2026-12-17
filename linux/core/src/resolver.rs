@@ -1,10 +1,8 @@
+use crate::models::{LinkOption, Resolution, ResolveError, ServiceLink};
+use crate::parser;
+use crate::provider::{PROVIDERS, StreamingProvider};
+use crate::settings;
 use std::collections::HashMap;
-
-use crate::credentials;
-use crate::matcher::Candidate;
-use crate::models::{LinkOption, MediaInfo, Resolution, ResolveError, Service, ServiceLink};
-use crate::parser::{self, ParsedLink};
-use crate::{apple, settings, spotify, youtube};
 
 const MAX_ALTERNATIVES: usize = 8;
 
@@ -25,98 +23,132 @@ pub fn locale_country() -> String {
 }
 
 pub async fn resolve(text: &str, country: &str) -> Result<Resolution, ResolveError> {
-    let parsed = parser::parse(text).ok_or(ResolveError::UnsupportedUrl)?;
-    let mut known: HashMap<Service, Vec<String>> = HashMap::new();
+    resolve_with(text, country, PROVIDERS).await
+}
 
-    let info: MediaInfo = match &parsed {
-        ParsedLink::AppleMusic { kind, id } => {
-            known.insert(Service::AppleMusic, vec![apple::url(*kind, id, country)]);
-            apple::metadata(*kind, id, country).await?
-        }
-        ParsedLink::Spotify { kind, id } => {
-            known.insert(Service::Spotify, vec![spotify::url(*kind, id)]);
-            spotify::metadata(*kind, id).await?
-        }
-        ParsedLink::YouTubeVideo { id, from_music } => {
-            let links = youtube::video_links(id);
-            if *from_music {
-                known.insert(Service::YouTubeMusic, vec![links.youtube_music]);
-            } else {
-                known.insert(Service::YouTube, vec![links.youtube]);
-            }
-            youtube::video_metadata(id, country).await?
-        }
-        ParsedLink::YouTubePlaylist { id, .. } => {
-            let links = youtube::playlist_links(id);
-            known.insert(Service::YouTube, vec![links.youtube]);
-            known.insert(Service::YouTubeMusic, vec![links.youtube_music]);
-            youtube::playlist_metadata(id, country).await?
-        }
-    };
+async fn resolve_with(
+    text: &str,
+    country: &str,
+    providers: &[&dyn StreamingProvider],
+) -> Result<Resolution, ResolveError> {
+    let (origin, link) = parser::identify(text, providers).ok_or(ResolveError::UnsupportedUrl)?;
+    let source = origin.source(&link, country).await?;
+    let info = source.info;
+    let option = |url| LinkOption { url, title: info.title.clone(), artist: info.artist.clone() };
+    let mut options: HashMap<_, _> = source.urls.into_iter().map(|(s, url)| (s, vec![option(url)])).collect();
 
-    // O chaveiro usa uma API bloqueante que precisa do contexto do tokio, mas não pode rodar numa task async.
-    let credentials = tokio::task::spawn_blocking(credentials::load).await.unwrap_or_default();
-    let apple_search = async {
-        if known.contains_key(&Service::AppleMusic) {
-            return Vec::new();
-        }
-        apple::find(&info, country).await.unwrap_or_default()
-    };
-    let spotify_search = async {
-        if known.contains_key(&Service::Spotify) || !credentials.is_complete() {
-            return Vec::new();
-        }
-        spotify::find(&info, &credentials, country).await.unwrap_or_default()
-    };
-    let youtube_search = async {
-        if known.contains_key(&Service::YouTube) && known.contains_key(&Service::YouTubeMusic) {
-            return Vec::new();
-        }
-        youtube::find(&info, country).await.unwrap_or_default()
-    };
-    let (apple_found, spotify_found, youtube_found) = futures::join!(apple_search, spotify_search, youtube_search);
-
-    // O link colado vale como única opção do seu serviço, com título e artista lidos dele.
-    let source = |url: String| LinkOption { url, title: info.title.clone(), artist: info.artist.clone() };
-    let mut options: HashMap<Service, Vec<LinkOption>> =
-        known.into_iter().map(|(service, urls)| (service, urls.into_iter().map(source).collect())).collect();
-
-    let youtube_options: Vec<LinkOption> = youtube_found
+    let searches = providers
         .iter()
-        .filter_map(|c| Some(LinkOption { url: c.extra_url.clone()?, title: c.title.clone(), artist: c.artist.clone() }))
-        .collect();
-    for (service, found) in [
-        (Service::AppleMusic, to_options(apple_found)),
-        (Service::Spotify, to_options(spotify_found)),
-        (Service::YouTube, youtube_options),
-        (Service::YouTubeMusic, to_options(youtube_found)),
-    ] {
+        .filter(|p| p.services().iter().any(|s| !options.contains_key(s)))
+        .map(|p| p.search(&info, country));
+    for (service, found) in futures::future::join_all(searches).await.into_iter().flatten().flatten() {
         if !found.is_empty() {
             options.entry(service).or_insert(found);
         }
     }
-
     let query = info.search_query();
-    let links = Service::ALL
-        .iter()
-        .map(|&service| match options.remove(&service) {
-            Some(found) => ServiceLink { service, options: unique(found), index: 0, is_search_fallback: false },
-            None => ServiceLink {
+    let mut links = Vec::new();
+    for provider in providers {
+        for &service in provider.services() {
+            let found = options.remove(&service);
+            links.push(ServiceLink {
                 service,
-                options: vec![source(service.search_url(&query, country))],
                 index: 0,
-                is_search_fallback: true,
-            },
-        })
-        .collect();
+                is_search_fallback: found.is_none(),
+                options: found
+                    .map(unique)
+                    .unwrap_or_else(|| vec![option(provider.search_url(service, &query, country))]),
+            });
+        }
+    }
     Ok(Resolution { info, links })
-}
-
-fn to_options(candidates: Vec<Candidate>) -> Vec<LinkOption> {
-    candidates.into_iter().map(|c| LinkOption { url: c.url, title: c.title, artist: c.artist }).collect()
 }
 
 fn unique(options: Vec<LinkOption>) -> Vec<LinkOption> {
     let mut seen = std::collections::HashSet::new();
     options.into_iter().filter(|o| seen.insert(o.url.clone())).take(MAX_ALTERNATIVES).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Service;
+    use crate::models::{MediaInfo, MediaKind, Service::*};
+    use crate::parser::ParsedLink;
+    use crate::provider::{Metadata, Search, Source};
+
+    struct Stub(&'static [Service], Vec<(Service, String)>);
+
+    impl StreamingProvider for Stub {
+        fn services(&self) -> &[Service] {
+            self.0
+        }
+        fn parse(&self, _: &url::Url) -> Option<ParsedLink> {
+            (!self.1.is_empty()).then(|| ParsedLink::YouTubeVideo { id: "original".into(), from_music: false })
+        }
+        fn source<'a>(&'a self, _: &'a ParsedLink, _: &'a str) -> Metadata<'a> {
+            Box::pin(async {
+                let info = MediaInfo {
+                    kind: MediaKind::Song,
+                    title: "Creep".into(),
+                    artist: "Radiohead".into(),
+                    album: None,
+                    year: None,
+                };
+                Ok(Source { info, urls: self.1.clone() })
+            })
+        }
+        fn search<'a>(&'a self, info: &'a MediaInfo, _: &'a str) -> Search<'a> {
+            Box::pin(async move {
+                assert!(self.1.len() < self.0.len(), "busca duplicada");
+                if self.0 == [Spotify] {
+                    return Err("timeout".into());
+                }
+                if self.0 == [AppleMusic] {
+                    return Ok(vec![]);
+                }
+                let items: Vec<_> = std::iter::once(0)
+                    .chain(0..10)
+                    .map(|i| LinkOption { url: i.to_string(), title: info.title.clone(), artist: info.artist.clone() })
+                    .collect();
+                Ok(vec![(YouTube, items.clone()), (YouTubeMusic, items)])
+            })
+        }
+        fn search_url(&self, _: Service, query: &str, _: &str) -> String {
+            query.into()
+        }
+    }
+
+    #[test]
+    fn registry_matches_services() {
+        assert_eq!(PROVIDERS.iter().flat_map(|p| p.services().iter().copied()).collect::<Vec<_>>(), Service::ALL);
+        assert_eq!(
+            crate::parse("spotify:track:abc"),
+            Some(ParsedLink::Spotify { kind: MediaKind::Song, id: "abc".into() })
+        );
+    }
+
+    #[tokio::test]
+    async fn partial_source_failures_and_alternatives() {
+        let source = Stub(&[YouTube, YouTubeMusic], vec![(YouTube, "original".into())]);
+        let links = resolve_with(
+            "https://example.org",
+            "BR",
+            &[&source, &Stub(&[Spotify], vec![]), &Stub(&[AppleMusic], vec![])],
+        )
+        .await
+        .unwrap()
+        .links;
+        assert_eq!(links[0].url(), "original");
+        assert_eq!(links[1].options.len(), 8);
+        assert_eq!(links[1].options[7].url, "7");
+        assert!(links[2].is_search_fallback && links[3].is_search_fallback);
+        assert_eq!(links[2].url(), "Radiohead Creep");
+    }
+
+    #[tokio::test]
+    async fn complete_source_skips_search() {
+        let source = Stub(&[YouTube, YouTubeMusic], vec![(YouTube, "a".into()), (YouTubeMusic, "b".into())]);
+        assert_eq!(resolve_with("https://example.org", "BR", &[&source]).await.unwrap().links.len(), 2);
+    }
 }

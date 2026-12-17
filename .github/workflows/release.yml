@@ -51,6 +51,7 @@ jobs:
     needs: [macos, linux]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -59,7 +60,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          notes=()
+          file=".github/releases/$GITHUB_REF_NAME.md"
+          if [[ -f "$file" ]]; then notes+=(--notes-file "$file"); fi
           gh release create "$GITHUB_REF_NAME" artifacts/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Music Links ${GITHUB_REF_NAME#v}" \
-            --generate-notes
+            "${notes[@]}" --generate-notes

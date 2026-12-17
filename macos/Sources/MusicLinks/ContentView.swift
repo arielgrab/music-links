@@ -9,7 +9,14 @@ final class ConverterModel: ObservableObject {
     @Published var isLoading = false
     @Published var copied: Service?
 
+    private let resolve: (String) async throws -> Resolution
+
+    init(resolve: @escaping (String) async throws -> Resolution = { try await Resolver().resolve($0) }) {
+        self.resolve = resolve
+    }
+
     private var task: Task<Void, Never>?
+    private var pending: Task<Void, Never>?
     private var copiedReset: Task<Void, Never>?
 
     func markCopied(_ service: Service) {
@@ -23,15 +30,38 @@ final class ConverterModel: ObservableObject {
     }
 
     func pasteAndConvert() {
-        guard let text = NSPasteboard.general.string(forType: .string),
-              LinkParser.parse(text) != nil else { return }
+        guard let text = NSPasteboard.general.string(forType: .string) ?? NSPasteboard.general.string(forType: .URL) else { return }
+        acceptClipboard(text)
+    }
+
+    func acceptClipboard(_ text: String) {
+        guard LinkParser.parse(text) != nil else { return }
         let link = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard link != input || (resolution == nil && !isLoading) else { return }
+        if link != input { isLoading = false }
         input = link
         convert()
     }
 
+    func edit(_ value: String) {
+        guard value != input else { return }
+        input = value
+        task?.cancel()
+        pending?.cancel()
+        isLoading = false
+        resolution = nil
+        error = nil
+        guard LinkParser.parse(value) != nil else { return }
+        pending = Task {
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled else { return }
+            convert()
+        }
+    }
+
     func convert() {
+        pending?.cancel()
+        guard !isLoading else { return }
         task?.cancel()
         let text = input
         isLoading = true
@@ -41,7 +71,8 @@ final class ConverterModel: ObservableObject {
         copied = nil
         task = Task {
             do {
-                let result = try await Resolver().resolve(text)
+                guard !Task.isCancelled else { return }
+                let result = try await resolve(text)
                 guard !Task.isCancelled else { return }
                 resolution = result
             } catch {
@@ -72,7 +103,7 @@ final class ConverterModel: ObservableObject {
 }
 
 struct ContentView: View {
-    @StateObject private var model = ConverterModel()
+    @ObservedObject var model: ConverterModel
     @State private var showSettings = false
 
     var body: some View {
@@ -90,7 +121,7 @@ struct ContentView: View {
     private var converter: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                TextField("Cole um link do Apple Music, Spotify ou YouTube", text: $model.input)
+                TextField("Cole um link de música ou álbum", text: Binding(get: { model.input }, set: model.edit))
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { model.convert() }
                 Button("Colar") { model.pasteAndConvert() }
@@ -126,7 +157,6 @@ struct ContentView: View {
                 Button("Sair") { NSApp.terminate(nil) }
             }
         }
-        .onAppear { model.pasteAndConvert() }
     }
 
     @ViewBuilder

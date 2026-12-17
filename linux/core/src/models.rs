@@ -8,10 +8,12 @@ pub enum Service {
     Spotify,
     YouTube,
     YouTubeMusic,
+    Qobuz,
 }
 
 impl Service {
-    pub const ALL: [Service; 4] = [Service::AppleMusic, Service::Spotify, Service::YouTube, Service::YouTubeMusic];
+    pub const ALL: [Service; 5] =
+        [Service::AppleMusic, Service::Spotify, Service::YouTube, Service::YouTubeMusic, Service::Qobuz];
 
     pub fn display_name(self) -> &'static str {
         match self {
@@ -19,17 +21,16 @@ impl Service {
             Service::Spotify => "Spotify",
             Service::YouTube => "YouTube",
             Service::YouTubeMusic => "YouTube Music",
+            Service::Qobuz => "Qobuz",
         }
     }
 
     pub fn search_url(self, query: &str, country: &str) -> String {
-        let q = urlencoding::encode(query);
-        match self {
-            Service::AppleMusic => format!("https://music.apple.com/{}/search?term={q}", country.to_lowercase()),
-            Service::Spotify => format!("https://open.spotify.com/search/{q}"),
-            Service::YouTube => format!("https://www.youtube.com/results?search_query={q}"),
-            Service::YouTubeMusic => format!("https://music.youtube.com/search?q={q}"),
-        }
+        crate::provider::PROVIDERS
+            .iter()
+            .find(|p| p.services().contains(&self))
+            .expect("serviço registrado")
+            .search_url(self, query, country)
     }
 }
 
@@ -121,7 +122,7 @@ impl fmt::Display for ResolveError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ResolveError::UnsupportedUrl => {
-                write!(f, "Link não reconhecido. Use um link do Apple Music, Spotify, YouTube ou YouTube Music.")
+                write!(f, "Link não reconhecido. Use um link do Apple Music, Spotify, YouTube, YouTube Music ou Qobuz.")
             }
             ResolveError::MetadataUnavailable => write!(f, "Não consegui ler as informações desse link."),
         }

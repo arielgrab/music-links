@@ -1,16 +1,18 @@
 # Music Links
 
-App de barra de menus do macOS que recebe um link de música ou álbum do **Apple Music**, **Spotify**, **YouTube** ou **YouTube Music** e devolve o link correspondente nos outros serviços.
+App de barra de menus do macOS que recebe um link de música ou álbum do **Apple Music**, **Spotify**, **YouTube**, **YouTube Music** ou **Qobuz** e devolve o link correspondente nos outros serviços.
+
+O [Qobuz](../README.md#qobuz) funciona sem credenciais e usa as sugestões de busca do site para músicas e álbuns.
 
 ## Como usar
 
 1. Copie um link de música ou álbum.
-2. Clique no ícone ♫ na barra de menus. O app lê a área de transferência e converte sozinho. Também dá para colar o link no campo e apertar Enter.
+2. Clique no ícone ♫ na barra de menus. O app lê a área de transferência e converte sozinho. Colar um link válido no campo também inicia a busca automaticamente. Enter antecipa ou repete a busca.
 3. Cada serviço mostra "título - artista" do resultado encontrado. Quando o texto não cabe, ele rola em loop. Passe o mouse sobre o texto para ver o link. Cada serviço tem botões para copiar, trocar para **outra versão** (⟳) e abrir o link. O ⟳ alterna entre os outros resultados encontrados, como remaster, ao vivo ou outro álbum. Também há um botão para copiar todos de uma vez.
 
 Quando o app não encontra a música num serviço, ele mostra um link de busca nesse serviço.
 
-O app prefere a versão do mesmo álbum e ano do link original. Na engrenagem dá para escolher o **país da loja**: use o mesmo da sua conta, porque o catálogo do Apple Music e do Spotify muda de um país para outro. Sem escolha, o app usa a região do Mac.
+O app prefere a versão do mesmo álbum e ano do link original. Na engrenagem dá para escolher o **país da loja**: use o mesmo da sua conta, porque o catálogo do Apple Music, do Spotify e do Qobuz muda de um país para outro. Sem escolha, o app usa a região do Mac.
 
 ## Instalar pelo Release
 
@@ -61,7 +63,7 @@ Na primeira leitura, o macOS pede a senha para liberar o acesso ao Keychain. Cli
 
 - **Leitura do link:** iTunes Lookup API (Apple Music), meta tags e oEmbed da página (Spotify), oEmbed e a API interna do YouTube Music (YouTube).
 - **Busca nos outros serviços:** iTunes Search API, Spotify Web API (com credencial) e a busca interna do YouTube Music, que também gera o link do YouTube.
-- **Escolha do resultado:** o artista precisa bater, e versões alternativas (remix, ao vivo, karaokê, versões traduzidas) só são escolhidas se o link original também for uma delas.
+- **Escolha do resultado:** o artista precisa bater, e versões alternativas como remixes ou gravações ao vivo recebem uma pontuação menor quando o link original não indica essa versão.
 
 A busca do YouTube Music usa uma API não documentada e pode quebrar se o Google mudar algo.
 
@@ -69,4 +71,10 @@ Para testar pelo terminal (o país da loja é opcional):
 
 ```bash
 swift run MusicLinks --resolve "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT" BR
+```
+
+Para testar sem consultar o chaveiro, acrescente `--no-keychain`. O Spotify continua disponível como entrada e usa um link de busca como destino.
+
+```bash
+swift run MusicLinks --resolve "https://open.qobuz.com/album/eeoc0adqjm94a" BR --no-keychain
 ```

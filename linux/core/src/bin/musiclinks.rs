@@ -4,7 +4,7 @@ use std::process::ExitCode;
 async fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let Some(link) = args.next() else {
-        eprintln!("Uso: musiclinks <link do Apple Music, Spotify, YouTube ou YouTube Music> [país da loja, ex.: BR]");
+        eprintln!("Uso: musiclinks <link do Apple Music, Spotify, YouTube, YouTube Music ou Qobuz> [país da loja, ex.: BR]");
         return ExitCode::FAILURE;
     };
     let country = args.next().map(|c| c.to_uppercase()).unwrap_or_else(musiclinks_core::default_country);
